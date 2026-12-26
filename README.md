@@ -1,3 +1,5 @@
+[Домашнее задание по централизованному логированию — установка и проверка](logging/README.md)
+
 # Health Service
 
 CRUD microservice for OTUS Microservices Architecture homework.
