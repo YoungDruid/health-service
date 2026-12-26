@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: lifeharden/health-service
+    newName: health-service
+    newTag: efk
+replicas:
+  - name: health-service
+    count: 1
+patches:
+  - target:
+      kind: Deployment
+      name: health-service
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: JAVA_TOOL_OPTIONS
+            value: "-Xmx192m -XX:ActiveProcessorCount=2"
+      - op: add
+        path: /spec/template/spec/containers/0/startupProbe
+        value:
+          httpGet: {path: /health/, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 90
