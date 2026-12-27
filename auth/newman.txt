@@ -1,0 +1,298 @@
+newman
+
+Profile BFF | arch.homework
+
+→ CSRF · гость
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 534B, 118ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Регистрация 1
+  POST http://arch.homework:18080/api/auth/register [201 Created, 347B, 4.2s]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/register', '{"username":"ucfbb0b55e8e1416","email":"
+  │ ucfbb0b55e8e1416@example.org","password":"[hidden]"}'
+  │ 'RESPONSE', 201, '{"id":7}'
+  └
+  ✓  HTTP 201
+  ✓  No password in response
+  ✓  ID assigned
+
+→ Гость · чтение
+  GET http://arch.homework:18080/api/profile/7 [401 Unauthorized, 303B, 22ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{}'
+  │ 'RESPONSE', 401, '[empty]'
+  └
+  ✓  HTTP 401
+  ✓  No password in response
+
+→ Гость · запись
+  PUT http://arch.homework:18080/api/profile/7 [401 Unauthorized, 303B, 9ms]
+  ┌
+  │ 'REQUEST', 'PUT', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{"firstName":"Annabb2234","lastName":"Test","
+  │ phone":"+77003121234"}'
+  │ 'RESPONSE', 401, '[empty]'
+  └
+  ✓  HTTP 401
+  ✓  No password in response
+
+→ Вход 1
+  POST http://arch.homework:18080/api/auth/login [204 No Content, 381B, 1146ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/login', '{"username":"ucfbb0b55e8e1416","password":"
+  │ [hidden]"}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+→ CSRF · после входа 1
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 435B, 16ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Без CSRF
+  PUT http://arch.homework:18080/api/profile/7 [403 Forbidden, 438B, 21ms]
+  ┌
+  │ 'REQUEST', 'PUT', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{"firstName":"Annabb2234","lastName":"Test","
+  │ phone":"+77003121234"}'
+  │ 'RESPONSE', 403, '{"timestamp":"2026-12-27T14:06:10.68
+  │ 2Z","status":403,"error":"Forbidden","path":"/api/prof
+  │ ile/7"}'
+  └
+  ✓  HTTP 403
+  ✓  No password in response
+
+→ Обновление своего профиля
+  PUT http://arch.homework:18080/api/profile/7 [200 OK, 470B, 56ms]
+  ┌
+  │ 'REQUEST', 'PUT', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{"firstName":"Annabb2234","lastName":"Test","
+  │ phone":"+77003121234"}'
+  │ 'RESPONSE', 200, '{"id":7,"username":"ucfbb0b55e8e1416
+  │ ","email":"ucfbb0b55e8e1416@example.org","firstName":"
+  │ Annabb2234","lastName":"Test","phone":"+77003121234"}'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  Owner 1
+
+→ Проверка сохранения
+  GET http://arch.homework:18080/api/profile [200 OK, 470B, 8ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile', '{}'
+  │ 'RESPONSE', 200, '{"id":7,"username":"ucfbb0b55e8e1416
+  │ ","email":"ucfbb0b55e8e1416@example.org","firstName":"
+  │ Annabb2234","lastName":"Test","phone":"+77003121234"}'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  Owner 1
+
+→ Выход 1
+  POST http://arch.homework:18080/api/auth/logout [204 No Content, 388B, 7ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/logout', '{}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+→ После выхода
+  GET http://arch.homework:18080/api/profile/7 [401 Unauthorized, 303B, 6ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{}'
+  │ 'RESPONSE', 401, '[empty]'
+  └
+  ✓  HTTP 401
+  ✓  No password in response
+
+→ CSRF · новая сессия
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 534B, 11ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Регистрация 2
+  POST http://arch.homework:18080/api/auth/register [201 Created, 347B, 277ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/register', '{"username":"u67a8cca628df417","email":"
+  │ u67a8cca628df417@example.org","password":"[hidden]"}'
+  │ 'RESPONSE', 201, '{"id":8}'
+  └
+  ✓  HTTP 201
+  ✓  No password in response
+  ✓  ID assigned
+
+→ Вход 2
+  POST http://arch.homework:18080/api/auth/login [204 No Content, 381B, 261ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/login', '{"username":"u67a8cca628df417","password":"
+  │ [hidden]"}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+→ CSRF · после входа 2
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 435B, 7ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Проверка сессии 2
+  GET http://arch.homework:18080/api/profile [200 OK, 450B, 8ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile', '{}'
+  │ 'RESPONSE', 200, '{"id":8,"username":"u67a8cca628df417
+  │ ","email":"u67a8cca628df417@example.org","firstName":n
+  │ ull,"lastName":null,"phone":null}'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  Owner 2
+
+→ Чужой профиль · чтение
+  GET http://arch.homework:18080/api/profile/7 [403 Forbidden, 438B, 16ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{}'
+  │ 'RESPONSE', 403, '{"timestamp":"2026-12-27T14:06:11.52
+  │ 9Z","status":403,"error":"Forbidden","path":"/api/prof
+  │ ile/7"}'
+  └
+  ✓  HTTP 403
+  ✓  No password in response
+
+→ Чужой профиль · запись
+  PUT http://arch.homework:18080/api/profile/7 [403 Forbidden, 438B, 11ms]
+  ┌
+  │ 'REQUEST', 'PUT', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{"firstName":"Other","lastName":"Tester","pho
+  │ ne":"123"}'
+  │ 'RESPONSE', 403, '{"timestamp":"2026-12-27T14:06:11.55
+  │ 9Z","status":403,"error":"Forbidden","path":"/api/prof
+  │ ile/7"}'
+  └
+  ✓  HTTP 403
+  ✓  No password in response
+
+→ Выход 2
+  POST http://arch.homework:18080/api/auth/logout [204 No Content, 388B, 5ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/logout', '{}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+→ CSRF · контроль
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 534B, 8ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Вход 1
+  POST http://arch.homework:18080/api/auth/login [204 No Content, 381B, 279ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/login', '{"username":"ucfbb0b55e8e1416","password":"
+  │ [hidden]"}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+→ CSRF · после входа 1
+  GET http://arch.homework:18080/api/auth/csrf [200 OK, 435B, 7ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/auth
+  │ /csrf', '{}'
+  │ 'RESPONSE', 200, '[CSRF hidden]'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  CSRF received
+
+→ Чужая запись не изменила профиль 1
+  GET http://arch.homework:18080/api/profile/7 [200 OK, 470B, 14ms]
+  ┌
+  │ 'REQUEST', 'GET', 'http://arch.homework:18080/api/prof
+  │ ile/7', '{}'
+  │ 'RESPONSE', 200, '{"id":7,"username":"ucfbb0b55e8e1416
+  │ ","email":"ucfbb0b55e8e1416@example.org","firstName":"
+  │ Annabb2234","lastName":"Test","phone":"+77003121234"}'
+  └
+  ✓  HTTP 200
+  ✓  No password in response
+  ✓  Owner 1
+
+→ Завершение сессии
+  POST http://arch.homework:18080/api/auth/logout [204 No Content, 388B, 10ms]
+  ┌
+  │ 'REQUEST', 'POST', 'http://arch.homework:18080/api/aut
+  │ h/logout', '{}'
+  │ 'RESPONSE', 204, '[empty]'
+  └
+  ✓  HTTP 204
+  ✓  No password in response
+
+┌─────────────────────────┬───────────────────┬───────────────────┐
+│                         │          executed │            failed │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              iterations │                 1 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│                requests │                24 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│            test-scripts │                48 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│      prerequest-scripts │                 1 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              assertions │                60 │                 0 │
+├─────────────────────────┴───────────────────┴───────────────────┤
+│ total run duration: 7s                                          │
+├─────────────────────────────────────────────────────────────────┤
+│ total data received: 1.51kB (approx)                            │
+├─────────────────────────────────────────────────────────────────┤
+│ average response time: 272ms [min: 5ms, max: 4.2s, s.d.: 855ms] │
+└─────────────────────────────────────────────────────────────────┘

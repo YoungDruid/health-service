@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#087e80"/></marker>
+<style>
+text{font-family:Arial,sans-serif;fill:#17334a;font-size:19px}.title{font-weight:bold;font-size:36px}.head{font-size:23px;font-weight:bold}.small{font-size:16px}.teal{fill:#087e80;font-weight:bold}.line{fill:none;stroke:#087e80;stroke-width:2.5;marker-end:url(#arrow)}.box{fill:white;stroke:#bbd0db;stroke-width:1.5}
+</style></defs>
+<rect width="1280" height="720" fill="#f4f8fa"/>
+<text x="48" y="54" class="title">Доступ к личному профилю</text>
+<text x="49" y="89">arch.homework  /  API на Spring Boot  /  серверная сессия</text>
+<rect x="335" y="125" width="900" height="462" rx="22" fill="#e6eff4"/>
+<text x="363" y="159" class="small teal">MINIKUBE   /   NAMESPACE  profile-bff</text>
+<rect x="46" y="206" width="240" height="174" rx="16" class="box"/>
+<text x="68" y="245" class="head">Клиент</text><text x="68" y="280">Postman / Newman</text>
+<text x="68" y="321" class="small">Cookie PROFILESESSION</text><text x="68" y="348" class="small">Заголовок X-CSRF-TOKEN</text>
+<rect x="363" y="206" width="215" height="174" rx="16" class="box"/>
+<text x="383" y="245" class="head">Вход в API</text><text x="383" y="280">Service :8000</text>
+<text x="383" y="321" class="small">port-forward :18080</text><text x="383" y="348" class="small">или Ingress /api</text>
+<rect x="648" y="184" width="546" height="218" rx="16" fill="#15354c"/>
+<g style="font-family:Arial,sans-serif">
+<text x="673" y="222" class="head" style="fill:white">BFF · один экземпляр Spring Boot</text>
+<text x="673" y="259" style="fill:#8fe1d8">Spring Security</text>
+<text x="673" y="288" class="small" style="fill:white">BCrypt · CSRF · сессия в памяти · выход</text>
+<path d="M673 309H1168" stroke="#567284"/>
+<text x="673" y="341" style="fill:#8fe1d8">ProfileController</text>
+<text x="673" y="372" class="small" style="fill:white">Сравнение ID с владельцем сессии → запрос по ID владельца</text>
+</g>
+<path class="line" marker-start="url(#arrow)" d="M290 292H357"/><path class="line" marker-start="url(#arrow)" d="M582 292H642"/>
+<rect x="363" y="457" width="215" height="97" rx="14" class="box"/>
+<text x="382" y="493" class="head">Job миграций</text><text x="382" y="526" class="small">Перед запуском BFF</text>
+<rect x="648" y="457" width="546" height="97" rx="14" class="box"/>
+<text x="673" y="493" class="head">PostgreSQL · PVC</text>
+<text x="673" y="526" class="small">users   /   id, username, email, password_hash, данные профиля</text>
+<path class="line" d="M579 505H642"/><path class="line" marker-start="url(#arrow)" d="M931 407V451"/>
+<text x="949" y="436" class="small">JPA</text>
+<rect x="46" y="610" width="1189" height="76" rx="15" fill="#d6eeeb"/>
+<text x="69" y="655" class="teal">401</text><text x="121" y="655">Нет входа</text>
+<text x="360" y="655" class="teal">403</text><text x="411" y="655">Чужой ID или неверный CSRF</text>
+<text x="834" y="655" class="teal">200</text><text x="886" y="655">Свой профиль · GET / PUT</text>
+</svg>

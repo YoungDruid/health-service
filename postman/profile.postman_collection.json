@@ -1,0 +1,683 @@
+{
+  "info": {
+    "name": "Profile BFF | arch.homework",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://arch.homework",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const b=pm.request.body;",
+          "let payload = {};",
+          "if(b && b.mode==='raw') payload=JSON.parse(pm.variables.replaceIn(b.raw));",
+          "if(b && b.mode==='urlencoded') payload=pm.variables.replaceIn(b.urlencoded.toObject());",
+          "if(payload.password) payload.password='[hidden]';",
+          "console.log('REQUEST',pm.request.method,pm.variables.replaceIn(pm.request.url.toString()),JSON.stringify(payload));",
+          "console.log('RESPONSE',pm.response.code,pm.request.url.toString().endsWith('/csrf')?'[CSRF hidden]':pm.response.text()||'[empty]');"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "CSRF · гость",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uuid = () => pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g,'');",
+              "for (const n of [1,2]) {",
+              "  pm.collectionVariables.set('name'+n, 'u'+uuid().slice(0,15));",
+              "  pm.collectionVariables.set('pw'+n, uuid());",
+              "}",
+              "pm.collectionVariables.set('first', 'Anna'+uuid().slice(0,6));",
+              "pm.collectionVariables.set('phone', '+7700'+pm.variables.replaceIn('{{$randomInt}}')+'1234');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Регистрация 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{name1}}\", \"email\": \"{{name1}}@example.org\", \"password\": \"{{pw1}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('ID assigned',()=>{const id=pm.response.json().id; pm.expect(id).to.be.above(0); pm.collectionVariables.set('id1',id);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Гость · чтение",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Гость · запись",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\": \"{{first}}\", \"lastName\": \"Test\", \"phone\": \"{{phone}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "username",
+              "value": "{{name1}}"
+            },
+            {
+              "key": "password",
+              "value": "{{pw1}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF · после входа 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Без CSRF",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\": \"{{first}}\", \"lastName\": \"Test\", \"phone\": \"{{phone}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Обновление своего профиля",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\": \"{{first}}\", \"lastName\": \"Test\", \"phone\": \"{{phone}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('Owner 1',()=>{const p=pm.response.json(); pm.expect(p.id).to.eql(Number(pm.collectionVariables.get('id1'))); pm.expect(p.username).to.eql(pm.collectionVariables.get('name1'));pm.expect(p.firstName).to.eql(pm.collectionVariables.get('first')); pm.expect(p.lastName).to.eql('Test'); pm.expect(p.phone).to.eql(pm.collectionVariables.get('phone'));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверка сохранения",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('Owner 1',()=>{const p=pm.response.json(); pm.expect(p.id).to.eql(Number(pm.collectionVariables.get('id1'))); pm.expect(p.username).to.eql(pm.collectionVariables.get('name1'));pm.expect(p.firstName).to.eql(pm.collectionVariables.get('first')); pm.expect(p.lastName).to.eql('Test'); pm.expect(p.phone).to.eql(pm.collectionVariables.get('phone'));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Выход 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "После выхода",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF · новая сессия",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Регистрация 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{name2}}\", \"email\": \"{{name2}}@example.org\", \"password\": \"{{pw2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('ID assigned',()=>{const id=pm.response.json().id; pm.expect(id).to.be.above(0); pm.collectionVariables.set('id2',id);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "username",
+              "value": "{{name2}}"
+            },
+            {
+              "key": "password",
+              "value": "{{pw2}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF · после входа 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверка сессии 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('Owner 2',()=>{const p=pm.response.json(); pm.expect(p.id).to.eql(Number(pm.collectionVariables.get('id2'))); pm.expect(p.username).to.eql(pm.collectionVariables.get('name2'));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Чужой профиль · чтение",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Чужой профиль · запись",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\": \"Other\", \"lastName\": \"Tester\", \"phone\": \"123\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Выход 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF · контроль",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "username",
+              "value": "{{name1}}"
+            },
+            {
+              "key": "password",
+              "value": "{{pw1}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF · после входа 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('CSRF received',()=>{const t=pm.response.json().token; pm.expect(t).to.be.a('string').and.not.empty; pm.collectionVariables.set('csrf',t);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Чужая запись не изменила профиль 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profile/{{id1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "pm.test('Owner 1',()=>{const p=pm.response.json(); pm.expect(p.id).to.eql(Number(pm.collectionVariables.get('id1'))); pm.expect(p.username).to.eql(pm.collectionVariables.get('name1'));pm.expect(p.firstName).to.eql(pm.collectionVariables.get('first')); pm.expect(p.lastName).to.eql('Test'); pm.expect(p.phone).to.eql(pm.collectionVariables.get('phone'));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Завершение сессии",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('No password in response', () => pm.expect(pm.response.text()).not.to.match(/password|\\$2[aby]\\$/i));",
+              "['pw1','pw2','csrf'].forEach(k=>pm.collectionVariables.unset(k));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

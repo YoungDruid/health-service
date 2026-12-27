@@ -1,59 +1,84 @@
 package com.example.health;
 
-import java.net.URI;
+import java.net.*;
 import java.net.http.*;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:users;MODE=PostgreSQL",
         "spring.jpa.hibernate.ddl-auto=create-drop"})
 class HealthApplicationTests {
     @LocalServerPort int port;
+    private static final String UPDATE = """
+            {"firstName":"Alice","lastName":"Test","phone":"123"}
+            """;
 
-    void check(String method, String suffix, String body, int expected) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/user" + suffix))
-                .header("Content-Type", "application/json")
-                .method(method, HttpRequest.BodyPublishers.ofString(body)).build();
-        assertEquals(expected, HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+    class Client {
+        final HttpClient http = HttpClient.newBuilder()
+                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
+        String csrf = "";
+
+        String call(String method, String path, String body, int expected) throws Exception {
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                    .header("Content-Type", path.endsWith("/login") ?
+                            "application/x-www-form-urlencoded" : "application/json")
+                    .header("X-CSRF-TOKEN", csrf)
+                    .method(method, HttpRequest.BodyPublishers.ofString(body)).build();
+            var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(expected, response.statusCode(), method + " " + path);
+            assertFalse(response.body().contains("passwordHash"));
+            assertFalse(response.body().contains("ExamplePass123"));
+            return response.body();
+        }
+
+        String field(String json, String name) {
+            var match = Pattern.compile("\"" + name + "\":\"?([a-zA-Z0-9_-]+)").matcher(json);
+            assertTrue(match.find(), name);
+            return match.group(1);
+        }
+
+        void token() throws Exception {
+            csrf = field(call("GET", "/api/auth/csrf", "", 200), "token");
+        }
+
+        String register(String name) throws Exception {
+            token();
+            return field(call("POST", "/api/auth/register", """
+                    {"username":"%s","email":"%s@example.org","password":"ExamplePass123"}
+                    """.formatted(name, name), 201), "id");
+        }
+
+        void login(String name) throws Exception {
+            call("POST", "/api/auth/login", "username=" + name + "&password=ExamplePass123", 204);
+            token();
+        }
     }
 
     @Test
-    void crud(CapturedOutput output) throws Exception {
-        String body = """
-                {"username":"demo","email":"demo@example.org"}
-                """;
-        check("POST", "", "{}", 400);
-        check("POST", "", body, 200);
-        check("GET", "/1", "", 200);
-        check("POST", "", body, 500);
-        check("PUT", "/1", body.replace("demo", "updated"), 200);
-        check("DELETE", "/1", "", 204);
-        check("GET", "/1", "", 404);
-        for (String event : new String[]{"http_request", "user_created", "user_read", "user_updated",
-                "user_deleted", "validation_failed", "user_missing", "database_error"}) {
-            String level = switch (event) {
-                case "validation_failed", "user_missing" -> "WARN";
-                case "database_error" -> "ERROR";
-                default -> "INFO";
-            };
-            String entry = output.getOut().lines()
-                    .filter(line -> line.contains("\"event\":\"" + event + "\""))
-                    .findFirst().orElseThrow(() -> new AssertionError(event));
-            assertTrue(entry.contains("\"service\":\"user-service\""));
-            assertTrue(entry.contains("\"level\":\"" + level + "\""));
-            if (event.startsWith("user_")) assertTrue(entry.contains("\"user_id\":1"));
-            if (event.equals("http_request")) {
-                assertTrue(entry.contains("\"method\":\"POST\""));
-                assertTrue(entry.contains("\"path\":\"/user\""));
-                assertTrue(entry.contains("\"ip\":\"127.0.0.1\""));
-            }
-        }
+    void sessionsAndOwnership() throws Exception {
+        Client alice = new Client();
+        Client bob = new Client();
+        String id = alice.register("alice");
+        String path = "/api/profile/" + id;
+        alice.call("GET", path, "", 401);
+        alice.call("PUT", path, UPDATE, 401);
+        alice.call("POST", "/api/auth/login", "username=alice&password=wrong", 401);
+        alice.login("alice");
+        alice.csrf = "";
+        alice.call("PUT", path, UPDATE, 403);
+        alice.token();
+        alice.call("PUT", path, UPDATE, 200);
+        bob.register("bob");
+        bob.login("bob");
+        bob.call("GET", path, "", 403);
+        bob.call("PUT", path, UPDATE.replace("Alice", "Bob"), 403);
+        bob.call("GET", "/user/" + id, "", 401);
+        assertEquals("Alice", alice.field(alice.call("GET", "/api/profile", "", 200), "firstName"));
+        alice.call("POST", "/api/auth/logout", "", 204);
+        alice.call("GET", path, "", 401);
     }
 }
